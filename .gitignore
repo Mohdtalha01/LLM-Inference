@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+models/*/
+!models/.gitkeep
+deployment/logs/*.jsonl
+data/*.jsonl
+.env

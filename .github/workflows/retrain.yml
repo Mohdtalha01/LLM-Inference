@@ -1,0 +1,59 @@
+name: Scheduled Monitoring & Retrain Trigger
+
+on:
+  schedule:
+    - cron: "0 3 * * *"   # nightly at 03:00 UTC
+  workflow_dispatch: {}
+
+jobs:
+  monitor-and-decide:
+    runs-on: ubuntu-latest
+    outputs:
+      needs_retrain: ${{ steps.check.outputs.needs_retrain }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Pull latest production logs
+        run: echo "Sync deployment/logs/ from your log store (S3/GCS) here"
+      - name: Run monitoring report
+        id: check
+        run: |
+          set +e
+          python monitoring/monitor.py --logs deployment/logs/requests.jsonl \
+            --feedback deployment/logs/feedback.jsonl \
+            --train_file data/train.jsonl
+          if [ $? -ne 0 ]; then
+            echo "needs_retrain=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs_retrain=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  retrain:
+    needs: monitor-and-decide
+    if: needs.monitor-and-decide.outputs.needs_retrain == 'true'
+    runs-on: ubuntu-latest  # swap for a GPU-backed self-hosted runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Fine-tune on refreshed data
+        run: |
+          python training/finetune_lora.py \
+            --base_model mistralai/Mistral-7B-Instruct-v0.3 \
+            --train_file data/train.jsonl \
+            --val_file data/val.jsonl \
+            --output_dir models/adapter-candidate \
+            --run_name "auto-retrain-${{ github.run_number }}"
+      - name: Evaluate against current production model
+        run: |
+          python evaluation/evaluate.py \
+            --model_dir models/adapter-candidate \
+            --test_file data/test.jsonl \
+            --baseline_model models/adapter-v1
+      - name: Open PR to promote candidate model
+        run: echo "On quality-gate pass, open a PR bumping the deployed model version here"

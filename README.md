@@ -105,25 +105,3 @@ python monitoring/monitor.py --logs deployment/logs/requests.jsonl
 | **Deployment** | Containerized FastAPI service, health checks, versioned model artifacts, blue/green-ready |
 | **Monitoring** | Request/response logging, latency & cost tracking, input drift detection, thumbs-up/down feedback capture |
 | **Iteration** | Scheduled CI job re-evaluates on fresh traffic sample; auto-opens a retraining PR if quality regresses past threshold |
-
-## Resume bullet points (adapt as needed)
-
-- Designed and owned an end-to-end LLMOps pipeline — data preparation, LoRA/QLoRA
-  fine-tuning, evaluation, deployment, and monitoring — for a domain-specific LLM
-  assistant, reducing manual iteration time by automating the eval→retrain loop.
-- Built a quality-gated CI/CD pipeline that evaluates fine-tuned models against a
-  held-out regression suite and an LLM-as-judge rubric before promoting to production.
-- Deployed a containerized FastAPI inference service with structured logging,
-  latency/cost monitoring, and drift detection to catch silent model regressions.
-- Implemented parameter-efficient fine-tuning (QLoRA) to adapt a 7B-parameter open
-  source model on limited GPU budget while tracking experiments for reproducibility.
-
-## Notes on adapting this for your resume
-
-This is a scaffold, not a finished product — to make it a genuine, defensible
-project you should: pick a real dataset (e.g., a public support-ticket or FAQ
-dataset), actually run the fine-tune (even a small subset on Colab/a rented GPU),
-record real before/after eval numbers, and deploy it somewhere you can link to
-(a small cloud VM, Hugging Face Spaces, or a demo video). Interviewers will probe
-the numbers and the "why" behind each design choice, so understand every file well
-enough to defend it.
